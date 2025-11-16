@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="60" height="60" rx="8" fill="#FF6B6B"/>
+  <path d="M15 20 L25 20 L25 15 L15 15 Z" fill="white"/>
+  <path d="M15 30 L35 30 L35 25 L15 25 Z" fill="white"/>
+  <path d="M15 40 L30 40 L30 35 L15 35 Z" fill="white"/>
+  <path d="M40 15 L45 25 L50 15 Z" fill="#FFD93D"/>
+  <path d="M40 30 L45 40 L50 30 Z" fill="#FFD93D"/>
+  <text x="30" y="53" font-family="Arial" font-size="10" fill="white" text-anchor="middle">HTML→TOON</text>
+</svg>
