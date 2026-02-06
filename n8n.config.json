@@ -1,0 +1,38 @@
+{
+	"nodes": {
+		"node": "n8n-nodes-html-toon.HtmlToonNode",
+		"nodeVersion": "1.0",
+		"codexVersion": "1.0",
+		"categories": ["Utility", "Data Transformation"],
+		"resources": {
+			"primaryDocumentation": [
+				{
+					"url": "https://github.com/rexia-intel-automation/n8n-nodes-html-toon"
+				}
+			]
+		},
+		"alias": ["HTML", "TOON", "Table", "List", "Extract", "Convert"],
+		"description": "Extracts data from HTML tables and lists, converting it to the TOON format - a compact text-based representation perfect for AI prompts and data pipelines.",
+		"subtitle": "Convert HTML to TOON format",
+		"icon": "file:htmlToon.svg",
+		"badges": [
+			{
+				"type": "featured",
+				"text": "AI Ready",
+				"color": "blue"
+			},
+			{
+				"type": "community",
+				"text": "Open Source",
+				"color": "green"
+			}
+		]
+	},
+	"settings": {
+		"requestDefaults": {
+			"headers": {
+				"User-Agent": "n8n-html-toon/1.0"
+			}
+		}
+	}
+}

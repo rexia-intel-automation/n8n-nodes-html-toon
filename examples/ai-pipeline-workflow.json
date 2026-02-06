@@ -1,0 +1,222 @@
+{
+	"name": "HTML to TOON - AI Pipeline",
+	"nodes": [
+		{
+			"parameters": {
+				"url": "https://news.example.com/latest",
+				"authentication": "none",
+				"options": {}
+			},
+			"id": "http-request-1",
+			"name": "Fetch News Page",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [100, 200]
+		},
+		{
+			"parameters": {
+				"sourceType": "input",
+				"extractionType": "both",
+				"outputFormat": "toon",
+				"outputName": "articles",
+				"toonOptions": {
+					"nullSymbol": "—",
+					"includeCount": true
+				},
+				"extractionOptions": {
+					"removeEmpty": true,
+					"maxDepth": 1
+				}
+			},
+			"id": "html-toon-1",
+			"name": "Extract Articles",
+			"type": "n8n-nodes-html-toon.HtmlToonNode",
+			"typeVersion": 1,
+			"position": [250, 200]
+		},
+		{
+			"parameters": {
+				"model": "gpt-4",
+				"prompt": "Analyze these news articles and provide a summary:\n\n{{ $json.toon }}\n\nInstructions:\n1. Identify the main topics\n2. Categorize articles by type (news, opinion, analysis)\n3. Highlight any breaking news\n4. Provide sentiment analysis (positive/negative/neutral)\n\nFormat your response as a structured JSON object.",
+				"options": {
+					"temperature": 0.3,
+					"maxTokens": 1000
+				}
+			},
+			"id": "openai-1",
+			"name": "AI Analysis",
+			"type": "n8n-nodes-base.openAi",
+			"typeVersion": 1,
+			"position": [400, 200]
+		},
+		{
+			"parameters": {
+				"functionCode": "// Parse AI response and extract structured data\nconst aiResponse = items[0].json;\nconst analysis = JSON.parse(aiResponse.choices[0].message.content);\n\nreturn [\n  {\n    json: {\n      summary: analysis.summary,\n      categories: analysis.categories,\n      sentiment: analysis.sentiment,\n      breakingNews: analysis.breakingNews,\n      articleCount: analysis.articleCount,\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+			},
+			"id": "function-1",
+			"name": "Parse AI Response",
+			"type": "n8n-nodes-base.function",
+			"typeVersion": 1,
+			"position": [550, 200]
+		},
+		{
+			"parameters": {
+				"operation": "upsert",
+				"documentId": "={{ \"news-analysis-\" + $now.toFormat(\"yyyy-MM-dd\") }}",
+				"data": {
+					"json": "={{ $json }}"
+				},
+				"options": {}
+			},
+			"id": "notion-1",
+			"name": "Save to Notion",
+			"type": "n8n-nodes-base.notion",
+			"typeVersion": 2,
+			"position": [700, 200]
+		},
+		{
+			"parameters": {
+				"chatId": "YOUR_CHAT_ID",
+				"text": "📰 Daily News Analysis Complete!\n\n📊 Articles processed: {{ $json.articleCount }}\n🎯 Main topics: {{ $json.categories.join(\", \") }}\n📈 Sentiment: {{ $json.sentiment.overall }}\n🚨 Breaking news: {{ $json.breakingNews.length }} articles\n\nFull report saved to Notion.",
+				"additionalFields": {}
+			},
+			"id": "telegram-1",
+			"name": "Send Summary",
+			"type": "n8n-nodes-base.telegram",
+			"typeVersion": 1,
+			"position": [850, 200]
+		},
+		{
+			"parameters": {
+				"rule": {
+					"conditions": {
+						"string": [
+							{
+								"value1": "={{ $json.breakingNews.length }}",
+								"operation": "larger",
+								"value2": 0
+							}
+						]
+					}
+				},
+				"options": {}
+			},
+			"id": "if-1",
+			"name": "Check for Breaking News",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 1,
+			"position": [550, 400]
+		},
+		{
+			"parameters": {
+				"toEmail": "team@example.com",
+				"subject": "🚨 Breaking News Alert",
+				"text": "Urgent: {{ $json.breakingNews.length }} breaking news articles detected.\n\nArticles:\n{{ $json.breakingNews.map(a => `• ${a.title} (${a.source})`).join(\"\\n\") }}\n\nCheck Notion for full analysis.",
+				"additionalFields": {}
+			},
+			"id": "email-1",
+			"name": "Send Alert Email",
+			"type": "n8n-nodes-base.emailSend",
+			"typeVersion": 2,
+			"position": [700, 400]
+		},
+		{
+			"parameters": {},
+			"id": "schedule-1",
+			"name": "Every 2 Hours",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.1,
+			"position": [-50, 200]
+		}
+	],
+	"connections": {
+		"schedule-1": {
+			"main": [
+				[
+					{
+						"node": "http-request-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"http-request-1": {
+			"main": [
+				[
+					{
+						"node": "html-toon-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"html-toon-1": {
+			"main": [
+				[
+					{
+						"node": "openai-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"openai-1": {
+			"main": [
+				[
+					{
+						"node": "function-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"function-1": {
+			"main": [
+				[
+					{
+						"node": "notion-1",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "telegram-1",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "if-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"if-1": {
+			"main": [
+				[
+					{
+						"node": "email-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"pinData": {},
+	"versionId": "1",
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"staticData": null,
+	"tags": [],
+	"triggerCount": 0
+}

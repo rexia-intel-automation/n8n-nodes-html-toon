@@ -1,0 +1,140 @@
+{
+	"name": "HTML to TOON - Web Scraping",
+	"nodes": [
+		{
+			"parameters": {
+				"url": "https://example.com/products",
+				"authentication": "none",
+				"options": {}
+			},
+			"id": "http-request-1",
+			"name": "Fetch Products Page",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [100, 300]
+		},
+		{
+			"parameters": {
+				"sourceType": "input",
+				"extractionType": "tables",
+				"outputFormat": "both",
+				"outputName": "products",
+				"toonOptions": {
+					"nullSymbol": "N/A",
+					"includeCount": true
+				},
+				"extractionOptions": {
+					"removeEmpty": true,
+					"inferHeadersFromFirstRow": true,
+					"maxDepth": 2
+				}
+			},
+			"id": "html-toon-1",
+			"name": "Extract Product Data",
+			"type": "n8n-nodes-html-toon.HtmlToonNode",
+			"typeVersion": 1,
+			"position": [250, 300]
+		},
+		{
+			"parameters": {
+				"operation": "create",
+				"columns": {
+					"values": [
+						{
+							"column": "toon",
+							"value": "={{ $json.toon }}"
+						},
+						{
+							"column": "json",
+							"value": "={{ $json.json }}"
+						},
+						{
+							"column": "count",
+							"value": "={{ $json.metadata.count }}"
+						},
+						{
+							"column": "timestamp",
+							"value": "={{ $now.toISO() }}"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "postgres-1",
+			"name": "Save to Database",
+			"type": "n8n-nodes-base.postgres",
+			"typeVersion": 3,
+			"position": [400, 300]
+		},
+		{
+			"parameters": {
+				"chatId": "YOUR_CHAT_ID",
+				"text": "✅ Product data extracted successfully!\n\n📊 Products found: {{ $json.metadata.count }}\n\n📋 Sample data:\n{{ $json.toon.slice(0, 200) }}...",
+				"additionalFields": {}
+			},
+			"id": "telegram-1",
+			"name": "Send Telegram Notification",
+			"type": "n8n-nodes-base.telegram",
+			"typeVersion": 1,
+			"position": [550, 300]
+		},
+		{
+			"parameters": {},
+			"id": "schedule-1",
+			"name": "Daily at 9 AM",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.1,
+			"position": [-50, 300]
+		}
+	],
+	"connections": {
+		"schedule-1": {
+			"main": [
+				[
+					{
+						"node": "http-request-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"http-request-1": {
+			"main": [
+				[
+					{
+						"node": "html-toon-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"html-toon-1": {
+			"main": [
+				[
+					{
+						"node": "postgres-1",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "telegram-1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"pinData": {},
+	"versionId": "1",
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"staticData": null,
+	"tags": [],
+	"triggerCount": 0
+}
